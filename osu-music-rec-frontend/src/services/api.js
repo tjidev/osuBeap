@@ -1,17 +1,44 @@
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+let cachedBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
+let cachedAuthToken = null;
+
+async function initApiConfig() {
+  if (window.electronAPI && window.electronAPI.getBackendConfig) {
+    try {
+      const config = await window.electronAPI.getBackendConfig();
+      if (config && config.baseUrl) {
+        cachedBaseUrl = config.baseUrl;
+        cachedAuthToken = config.authToken;
+      }
+    } catch (err) {
+      console.warn('Failed to load Electron backend config, falling back to default:', err);
+    }
+  }
+}
+
+// Initialize immediately
+initApiConfig();
+
+function getHeaders(customHeaders = {}) {
+  const headers = { 'Content-Type': 'application/json', ...customHeaders };
+  if (cachedAuthToken) {
+    headers['X-Backend-Auth-Token'] = cachedAuthToken;
+  }
+  return headers;
+}
 
 /**
  * Centralized API Service Layer communicating with the Python FastAPI backend.
  */
 export const apiService = {
   getBaseUrl() {
-    return API_BASE_URL;
+    return cachedBaseUrl;
   },
 
   async searchBeatmaps(query = '') {
     try {
-      const response = await fetch(`${API_BASE_URL}/beatmaps/search?q=${encodeURIComponent(query)}`);
+      const response = await fetch(`${cachedBaseUrl}/beatmaps/search?q=${encodeURIComponent(query)}`, {
+        headers: getHeaders(),
+      });
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.detail || `Search failed with status ${response.status}`);
@@ -24,11 +51,9 @@ export const apiService = {
 
   async getRecommendations(referenceSong, filters) {
     try {
-      const response = await fetch(`${API_BASE_URL}/recommendations`, {
+      const response = await fetch(`${cachedBaseUrl}/recommendations`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: getHeaders(),
         body: JSON.stringify({
           referenceSong,
           filters,
@@ -47,7 +72,9 @@ export const apiService = {
 
   async getDownloads() {
     try {
-      const response = await fetch(`${API_BASE_URL}/downloads`);
+      const response = await fetch(`${cachedBaseUrl}/downloads`, {
+        headers: getHeaders(),
+      });
       if (!response.ok) {
         throw new Error(`Failed to fetch downloads: ${response.status}`);
       }
@@ -60,11 +87,9 @@ export const apiService = {
 
   async queueDownload(song) {
     try {
-      const response = await fetch(`${API_BASE_URL}/downloads/start`, {
+      const response = await fetch(`${cachedBaseUrl}/downloads/start`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: getHeaders(),
         body: JSON.stringify(song),
       });
 
@@ -80,7 +105,9 @@ export const apiService = {
 
   async getSettings() {
     try {
-      const response = await fetch(`${API_BASE_URL}/settings`);
+      const response = await fetch(`${cachedBaseUrl}/settings`, {
+        headers: getHeaders(),
+      });
       if (!response.ok) {
         throw new Error(`Failed to fetch settings: ${response.status}`);
       }
@@ -90,7 +117,7 @@ export const apiService = {
       return {
         theme: 'minimalist-dark',
         downloadPath: 'C:/Users/osu/Songs/Downloads',
-        apiBaseUrl: 'http://localhost:8000/api',
+        apiBaseUrl: cachedBaseUrl,
         defaultMinSimilarity: 75,
         weightBpm: 30,
         weightTags: 25,
@@ -104,11 +131,9 @@ export const apiService = {
 
   async saveSettings(settings) {
     try {
-      const response = await fetch(`${API_BASE_URL}/settings`, {
+      const response = await fetch(`${cachedBaseUrl}/settings`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: getHeaders(),
         body: JSON.stringify(settings),
       });
 
@@ -124,7 +149,9 @@ export const apiService = {
   async testConnection(apiBaseUrl) {
     try {
       const cleanUrl = apiBaseUrl.endsWith('/api') ? apiBaseUrl : `${apiBaseUrl.replace(/\/$/, '')}/api`;
-      const response = await fetch(`${cleanUrl}/health`);
+      const response = await fetch(`${cleanUrl}/health`, {
+        headers: getHeaders(),
+      });
       if (!response.ok) {
         throw new Error(`Server returned status ${response.status}`);
       }

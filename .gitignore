@@ -1,0 +1,12 @@
+node_modules/
+dist/
+release/
+build/
+dist-electron/
+.env
+*.db
+*.log
+.pytest_cache/
+__pycache__/
+.venv/
+.DS_Store
