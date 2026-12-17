@@ -1,0 +1,204 @@
+[33mcommit 79aeff4599dfdb1b05701a2a7a488ae65a1cc32a[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m
+Author: tjidev <joshtimchen@gmail.com>
+Date:   Thu Dec 17 12:00:14 2026 +0530
+
+    Initial commit: Python FastAPI backend for osu! music recommendations
+
+[1mdiff --git a/.gitignore b/.gitignore[m
+[1mnew file mode 100644[m
+[1mindex 0000000..77fb795[m
+[1m--- /dev/null[m
+[1m+++ b/.gitignore[m
+[36m@@ -0,0 +1,7 @@[m
+[32m+[m[32m__pycache__/[m
+[32m+[m[32m.venv/[m
+[32m+[m[32m.env[m
+[32m+[m[32m*.pyc[m
+[32m+[m[32m*.db[m
+[32m+[m[32m.pytest_cache/[m
+[32m+[m[32m.DS_Store[m
+[1mdiff --git a/.venv/Lib/site-packages/__pycache__/py.cpython-311.pyc b/.venv/Lib/site-packages/__pycache__/py.cpython-311.pyc[m
+[1mdeleted file mode 100644[m
+[1mindex 1fb0152..0000000[m
+Binary files a/.venv/Lib/site-packages/__pycache__/py.cpython-311.pyc and /dev/null differ
+[1mdiff --git a/.venv/Lib/site-packages/__pycache__/typing_extensions.cpython-311.pyc b/.venv/Lib/site-packages/__pycache__/typing_extensions.cpython-311.pyc[m
+[1mdeleted file mode 100644[m
+[1mindex d992b8d..0000000[m
+Binary files a/.venv/Lib/site-packages/__pycache__/typing_extensions.cpython-311.pyc and /dev/null differ
+[1mdiff --git a/.venv/Lib/site-packages/_distutils_hack/__init__.py b/.venv/Lib/site-packages/_distutils_hack/__init__.py[m
+[1mdeleted file mode 100644[m
+[1mindex f987a53..0000000[m
+[1m--- a/.venv/Lib/site-packages/_distutils_hack/__init__.py[m
+[1m+++ /dev/null[m
+[36m@@ -1,222 +0,0 @@[m
+[31m-# don't import any costly modules[m
+[31m-import sys[m
+[31m-import os[m
+[31m-[m
+[31m-[m
+[31m-is_pypy = '__pypy__' in sys.builtin_module_names[m
+[31m-[m
+[31m-[m
+[31m-def warn_distutils_present():[m
+[31m-    if 'distutils' not in sys.modules:[m
+[31m-        return[m
+[31m-    if is_pypy and sys.version_info < (3, 7):[m
+[31m-        # PyPy for 3.6 unconditionally imports distutils, so bypass the warning[m
+[31m-        # https://foss.heptapod.net/pypy/pypy/-/blob/be829135bc0d758997b3566062999ee8b23872b4/lib-python/3/site.py#L250[m
+[31m-        return[m
+[31m-    import warnings[m
+[31m-[m
+[31m-    warnings.warn([m
+[31m-        "Distutils was imported before Setuptools, but importing Setuptools "[m
+[31m-        "also replaces the `distutils` module in `sys.modules`. This may lead "[m
+[31m-        "to undesirable behaviors or errors. To avoid these issues, avoid "[m
+[31m-        "using distutils directly, ensure that setuptools is installed in the "[m
+[31m-        "traditional way (e.g. not an editable install), and/or make sure "[m
+[31m-        "that setuptools is always imported before distutils."[m
+[31m-    )[m
+[31m-[m
+[31m-[m
+[31m-def clear_distutils():[m
+[31m-    if 'distutils' not in sys.modules:[m
+[31m-        return[m
+[31m-    import warnings[m
+[31m-[m
+[31m-    warnings.warn("Setuptools is replacing distutils.")[m
+[31m-    mods = [[m
+[31m-        name[m
+[31m-        for name in sys.modules[m
+[31m-        if name == "distutils" or name.startswith("distutils.")[m
+[31m-    ][m
+[31m-    for name in mods:[m
+[31m-        del sys.modules[name][m
+[31m-[m
+[31m-[m
+[31m-def enabled():[m
+[31m-    """[m
+[31m-    Allow selection of distutils by environment variable.[m
+[31m-    """[m
+[31m-    which = os.environ.get('SETUPTOOLS_USE_DISTUTILS', 'local')[m
+[31m-    return which == 'local'[m
+[31m-[m
+[31m-[m
+[31m-def ensure_local_distutils():[m
+[31m-    import importlib[m
+[31m-[m
+[31m-    clear_distutils()[m
+[31m-[m
+[31m-    # With the DistutilsMetaFinder in place,[m
+[31m-    # perform an import to cause distutils to be[m
+[31m-    # loaded from setuptools._distutils. Ref #2906.[m
+[31m-    with shim():[m
+[31m-        importlib.import_module('distutils')[m
+[31m-[m
+[31m-    # check that submodules load as expected[m
+[31m-    core = importlib.import_module('distutils.core')[m
+[31m-    assert '_distutils' in core.__file__, core.__file__[m
+[31m-    assert 'setuptools._distutils.log' not in sys.modules[m
+[31m-[m
+[31m-[m
+[31m-def do_override():[m
+[31m-    """[m
+[31m-    Ensure that the local copy of distutils is preferred over stdlib.[m
+[31m-[m
+[31m-    See https://github.com/pypa/setuptools/issues/417#issuecomment-392298401[m
+[31m-    for more motivation.[m
+[31m-    """[m
+[31m-    if enabled():[m
+[31m-        warn_distutils_present()[m
+[31m-        ensure_local_distutils()[m
+[31m-[m
+[31m-[m
+[31m-class _TrivialRe:[m
+[31m-    def __init__(self, *patterns):[m
+[31m-        self._patterns = patterns[m
+[31m-[m
+[31m-    def match(self, string):[m
+[31m-        return all(pat in string for pat in self._patterns)[m
+[31m-[m
+[31m-[m
+[31m-class DistutilsMetaFinder:[m
+[31m-    def find_spec(self, fullname, path, target=None):[m
+[31m-        # optimization: only consider top level modules and those[m
+[31m-        # found in the CPython test suite.[m
+[31m-        if path is not None and not fullname.startswith('test.'):[m
+[31m-            return[m
+[31m-[m
+[31m-        method_name = 'spec_for_{fullname}'.format(**locals())[m
+[31m-        method = getattr(self, method_name, lambda: None)[m
+[31m-        return method()[m
+[31m-[m
+[31m-    def spec_for_distutils(self):[m
+[31m-        if self.is_cpython():[m
+[31m-            return[m
+[31m-[m
+[31m-        import importlib[m
+[31m-        import importlib.abc[m
+[31m-        import importlib.util[m
+[31m-[m
+[31m-        try:[m
+[31m-            mod = importlib.import_module('setuptools._distutils')[m
+[31m-        except Exception:[m
+[31m-            # There are a couple of cases where setuptools._distutils[m
+[31m-            # may not be present:[m
+[31m-            # - An older Setuptools without a local distutils is[m
+[31m-            #   taking precedence. Ref #2957.[m
+[31m-            # - Path manipulation during sitecustomize removes[m
+[31m-            #   setuptools from the path but only after the hook[m
+[31m-            #   has been loaded. Ref #2980.[m
+[31m-            # In either case, fall back to stdlib behavior.[m
+[31m-            return[m
+[31m-[m
+[31m-        class DistutilsLoader(importlib.abc.Loader):[m
+[31m-            def create_module(self, spec):[m
+[31m-                mod.__name__ = 'distutils'[m
+[31m-                return mod[m
+[31m-[m
+[31m-            def exec_module(self, module):[m
+[31m-                pass[m
+[31m-[m
+[31m-        return importlib.util.spec_from_loader([m
+[31m-            'distutils', DistutilsLoader(), origin=mod.__file__[m
+[31m-        )[m
+[31m-[m
+[31m-    @staticmethod[m
+[31m-    def is_cpython():[m
+[31m-        """[m
+[31m-        Suppress supplying distutils for CPython (build and tests).[m
+[31m-        Ref #2965 and #3007.[m
+[31m-        """[m
+[31m-        return os.path.isfile('pybuilddir.txt')[m
+[31m-[m
+[31m-    def spec_for_pip(self):[m
+[31m-        """[m
+[31m-        Ensure stdlib distutils when running under pip.[m
+[31m-        See pypa/pip#8761 for rationale.[m
+[31m-        """[m
+[31m-        if self.pip_imported_during_build():[m
+[31m-            return[m
+[31m-        clear_distutils()[m
+[31m-        self.spec_for_distutils = lambda: None[m
+[31m-[m
+[31m-    @classmethod[m
+[31m-    def pip_imported_during_build(cls):[m
+[31m-        """[m
+[31m-        Detect if pip is being imported in a build script. Ref #2355.[m
+[31m-        """[m
+[31m-        import traceback[m
+[31m-[m
+[31m-        return any([m
+[31m-            cls.frame_file_is_setup(frame) for frame, line in traceback.walk_stack(None)[m
+[31m-        )[m
+[31m-[m
+[31m-    @staticmethod[m
+[31m-    def frame_file_is_setup(frame):[m
+[31m-        """[m
+[31m-        Return True if the indicated frame suggests a setup.py file.[m
+[31m-        """[m
+[31m-        # some frames may not have __file__ (#2940)[m
+[31m-        return frame.f_globals.get('__file__', '').endswith('setup.py')[m
+[31m-[m
+[31m-    def spec_for_sensitive_tests(self):[m
+[31m-        """[m
+[31m-        Ensure stdlib distutils when run
