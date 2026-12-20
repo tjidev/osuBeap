@@ -1,0 +1,13 @@
+{
+  "install": "python3 -m venv osu-backend/.venv && osu-backend/.venv/bin/pip install --no-input -r osu-backend/requirements.txt && npm --prefix osu-music-rec-frontend ci --no-audit --no-fund",
+  "terminals": [
+    {
+      "name": "backend",
+      "command": "cd osu-backend && .venv/bin/uvicorn main:app --port 8000"
+    },
+    {
+      "name": "frontend",
+      "command": "npm --prefix osu-music-rec-frontend run dev"
+    }
+  ]
+}
